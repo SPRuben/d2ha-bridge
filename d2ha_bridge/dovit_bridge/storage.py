@@ -40,6 +40,8 @@ def _check_device_maps(data: dict) -> None:
         entries = data.get(category, {})
         if not isinstance(entries, dict) or any(not isinstance(info, dict) for info in entries.values()):
             raise ValueError('Invalid device category structure: ' + category)
+        if category == 'lights' and any(info.get('light_mode', 'auto') not in ('auto', 'onoff', 'dimmer') for info in entries.values()):
+            raise ValueError('Invalid light mode')
 
 
 def _decode_devices(content: bytes) -> dict:

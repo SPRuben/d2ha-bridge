@@ -1,6 +1,12 @@
 'use strict';
 // Keys are the original UI strings. Device names and protocol values are never translated.
 const messages = {
+ 'light_type':['Lichttyp','Type de lumière'],
+ 'light_type_auto':['Automatisch erkennen','Détection automatique'],
+ 'light_type_onoff':['Ein/Aus (0–1)','Marche/arrêt (0–1)'],
+ 'light_type_dimmer':['Dimmer (0–100 %)','Variateur (0–100 %)'],
+ 'light_type_help':['Automatisch: Ein empfangener Wert über 1 bis 100 erkennt einen Dimmer dauerhaft. Bei nur 0 oder 1 den Typ bei Bedarf selbst wählen.','Automatique : une valeur reçue supérieure à 1 et jusqu’à 100 identifie durablement un variateur. Pour 0 ou 1 seulement, choisissez le type si nécessaire.'],
+ 'light_mode_invalid':['Ungültiger Lichttyp','Type de lumière invalide'],
  'Schalter':['Schalter','Interrupteur'],
  'state_switch_on':['Ein','Activé'],
  'state_switch_off':['Aus','Désactivé'],
@@ -345,6 +351,280 @@ Object.assign(messages,{
  'diagnosis_ready':['MQTT verbunden und Veröffentlichung aktiv. Die Annahme durch Home Assistant ist weiterhin unbestätigt.','MQTT connecté et publication active. La réception par Home Assistant reste non confirmée.'],
  'diagnosis_mode_supervisor':['MQTT-Modus: Home-Assistant-MQTT-Dienst (automatisch)','Mode MQTT : service MQTT de Home Assistant (automatique)'], 'diagnosis_mode_manual':['MQTT-Modus: manuell','Mode MQTT : manuel'],
  'diagnosis_changed':['MQTT-Status geändert:','État MQTT modifié :']
+});
+Object.assign(messages, {
+ "cover_diagnostics": [
+  "Verbindungen und Start-Synchronisierung",
+  "Connexions et synchronisation au démarrage"
+ ],
+ "cover_support_hint": [
+  "Der Supportbericht enthält nur Version, Architektur, Verbindungsstatus und Zähler. Keine Zugangsdaten, Geräte, Alarmzustände oder Protokollmeldungen. Er wird nur heruntergeladen.",
+  "Le rapport contient uniquement la version, l’architecture, les états de connexion et des compteurs. Aucun identifiant, appareil, état d’alarme ou message de protocole. Il est uniquement téléchargé."
+ ],
+ "cover_support_download": [
+  "Supportbericht herunterladen",
+  "Télécharger le rapport d’assistance"
+ ],
+ "cover_tools_title": [
+  "Rollläden: Kalibrierung und Referenz",
+  "Volets : calibrage et référence"
+ ],
+ "cover_measure_hint": [
+  "Dieser Assistent sendet keine Fahrbefehle. Fahrzeiten vor Ort messen und Änderungen für genau einen Rollladen prüfen.",
+  "Cet assistant n’envoie aucune commande de mouvement. Mesurez les durées sur place et vérifiez les modifications pour un seul volet."
+ ],
+ "cover_choose": [
+  "Rollladen auswählen",
+  "Choisir un volet"
+ ],
+ "cover_reload": [
+  "Zuordnung neu laden",
+  "Recharger la configuration"
+ ],
+ "cover_calibrate_title": [
+  "1. Fahrzeiten prüfen",
+  "1. Vérifier les durées"
+ ],
+ "cover_measure_steps": [
+  "Mit Wandtaster oder offizieller App eine vollständige Fahrt von geschlossen nach offen und zurück messen. Getrennte Zeiten in Sekunden (1–600) eingeben. Nicht aus einer STOP-Verzögerung ableiten. 0 % = geschlossen, 100 % = offen; Zwischenwerte bleiben Zeitschätzungen.",
+  "Avec le bouton mural ou l’application officielle, mesurez un trajet complet de fermé à ouvert puis le retour. Saisissez les deux durées en secondes (1–600). Ne les déduisez pas d’un délai STOP. 0 % = fermé, 100 % = ouvert ; les valeurs intermédiaires restent des estimations temporelles."
+ ],
+ "cover_up": [
+  "Öffnungszeit (Sekunden)",
+  "Durée d’ouverture (secondes)"
+ ],
+ "cover_down": [
+  "Schließzeit (Sekunden)",
+  "Durée de fermeture (secondes)"
+ ],
+ "cover_measured": [
+  "Ich habe beide vollständigen Fahrzeiten tatsächlich gemessen.",
+  "J’ai réellement mesuré les deux durées complètes."
+ ],
+ "cover_measured_endpoint": [
+  "Endlage am Ende der Messung",
+  "Position finale après la mesure"
+ ],
+ "cover_closed": [
+  "Vollständig geschlossen (0 %)",
+  "Entièrement fermé (0 %)"
+ ],
+ "cover_open": [
+  "Vollständig geöffnet (100 %)",
+  "Entièrement ouvert (100 %)"
+ ],
+ "cover_endpoint_seen": [
+  "Ich sehe den stillstehenden Rollladen tatsächlich in dieser vollständigen Endlage.",
+  "Je vois réellement le volet immobile dans cette position finale complète."
+ ],
+ "cover_enable": [
+  "Prozentsteuerung für diesen Rollladen aktivieren",
+  "Activer la commande en pourcentage pour ce volet"
+ ],
+ "cover_disable_hint": [
+  "Ohne Aktivierung wird nur dieser Rollladen auf Auf/Ab/Stopp zurückgestellt. Vorhandene Fahrzeiten bleiben gespeichert.",
+  "Sans activation, seul ce volet revient aux commandes monter/descendre/arrêter. Les durées enregistrées sont conservées."
+ ],
+ "cover_preview": [
+  "Änderung prüfen",
+  "Vérifier la modification"
+ ],
+ "cover_review_title": [
+  "2. Vorschau bestätigen",
+  "2. Confirmer l’aperçu"
+ ],
+ "cover_review_identity": [
+  "IDs, MQTT-Themen und Gerätezuordnung bleiben erhalten.",
+  "Les ID, sujets MQTT et affectations restent identiques."
+ ],
+ "cover_review_enabled": [
+  "Prozentsteuerung für diesen Rollladen; Referenz nach Neustart erforderlich.",
+  "Commande en pourcentage pour ce volet ; référence nécessaire après redémarrage."
+ ],
+ "cover_review_disabled": [
+  "Für diesen Rollladen nur Auf/Ab/Stopp.",
+  "Monter/descendre/arrêter uniquement pour ce volet."
+ ],
+ "cover_review_hint": [
+  "Vorschau geprüft. Die Änderung ist noch nicht gespeichert.",
+  "Aperçu vérifié. La modification n’est pas encore enregistrée."
+ ],
+ "cover_apply_confirm": [
+  "Ich bestätige diese Änderung für den ausgewählten Rollladen.",
+  "Je confirme cette modification pour le volet sélectionné."
+ ],
+ "cover_apply": [
+  "Für nächsten Neustart vormerken",
+  "Préparer pour le prochain redémarrage"
+ ],
+ "cover_pending": [
+  "Änderung vorgemerkt. Bridge manuell neu starten, danach die aktuelle Endlage bestätigen. Andere vorgemerkte Geräteänderungen erst übernehmen oder in der Geräteverwaltung verwerfen.",
+  "Modification en attente. Redémarrez manuellement la bridge puis confirmez la position finale actuelle. Appliquez ou annulez d’abord les autres modifications d’appareils en attente."
+ ],
+ "cover_reference_title": [
+  "3. Aktuelle Endlage bestätigen",
+  "3. Confirmer la position finale actuelle"
+ ],
+ "cover_reference_hint": [
+  "Nach Start oder Verbindungsabbruch ist die Position unsicher. Gespeicherte Werte sind keine Messung. Erst bei verbundenem Server, empfangener Stoppmeldung und tatsächlich sichtbarer Endlage bestätigen. Das sendet keinen Fahrbefehl. Ein kalibrierter Rollladen ist in HA/Apple Home bis zur Referenz nicht verfügbar; Auf/Ab/Stopp sind weiterhin über das Dovit-System möglich.",
+  "Après démarrage ou coupure, la position est incertaine. Les valeurs enregistrées ne sont pas des mesures. Confirmez uniquement lorsque le serveur est connecté, qu’un arrêt a été reçu et que la position finale est réellement visible. Aucune commande n’est envoyée. Un volet calibré est indisponible dans HA/Apple Home jusqu’à la référence ; les commandes restent accessibles via le système Dovit."
+ ],
+ "cover_current_endpoint": [
+  "Aktuell sichtbare Endlage",
+  "Position finale actuellement visible"
+ ],
+ "cover_reference_apply": [
+  "Endlage für diese Sitzung bestätigen",
+  "Confirmer la position pour cette session"
+ ],
+ "cover_reference_saved": [
+  "Endlage bestätigt. Künftige Prozentwerte sind weiterhin Schätzungen.",
+  "Position finale confirmée. Les prochains pourcentages restent des estimations."
+ ],
+ "cover_mode_timed": [
+  "Modus: kalibrierte Zeitschätzung",
+  "Mode : estimation temporelle calibrée"
+ ],
+ "cover_mode_legacy": [
+  "Modus: Auf/Ab/Stopp ohne Prozentsteuerung",
+  "Mode : monter/descendre/arrêter sans pourcentage"
+ ],
+ "cover_estimate": [
+  "Aktuelle Zeitschätzung",
+  "Estimation temporelle actuelle"
+ ],
+ "cover_source_confirmed_endpoint": [
+  "Endlage vom Nutzer bestätigt",
+  "Position finale confirmée par l’utilisateur"
+ ],
+ "cover_source_estimated": [
+  "Aus beobachteter Fahrt geschätzt",
+  "Estimée à partir du mouvement observé"
+ ],
+ "cover_reference_needed": [
+  "Aktuelle Position unbekannt; Referenz erforderlich.",
+  "Position actuelle inconnue ; référence nécessaire."
+ ],
+ "cover_stored": [
+  "Alter gespeicherter Wert",
+  "Ancienne valeur enregistrée"
+ ],
+ "cover_reconnects": [
+  "Neuverbindungen",
+  "Reconnexions"
+ ],
+ "cover_last_connected": [
+  "Zuletzt verbunden",
+  "Dernière connexion"
+ ],
+ "cover_last_received": [
+  "Zuletzt empfangen",
+  "Dernière réception"
+ ],
+ "cover_no_report": [
+  "Noch nicht empfangen",
+  "Pas encore reçu"
+ ],
+ "cover_alarm_sync": [
+  "Alarm-Synchronisierung",
+  "Synchronisation de l’alarme"
+ ],
+ "cover_sync_requested": [
+  "Start-Abfrage gesendet",
+  "Requête initiale envoyée"
+ ],
+ "cover_sync_not_requested": [
+  "Start-Abfrage nicht gesendet",
+  "Requête initiale non envoyée"
+ ],
+ "cover_missing": [
+  "Fehlende Partitionsantworten",
+  "Réponses de partitions manquantes"
+ ],
+ "cover_alarm_fresh": [
+  "Frische Alarmdaten vorhanden",
+  "Données d’alarme fraîches disponibles"
+ ],
+ "cover_alarm_waiting": [
+  "Alarmdaten noch nicht vollständig verfügbar",
+  "Données d’alarme encore incomplètes"
+ ],
+ "cover_alarm_none": [
+  "Keine Alarmzuordnung",
+  "Aucune alarme configurée"
+ ],
+ "cover_no_diagnostics": [
+  "Diagnose noch nicht verfügbar.",
+  "Diagnostic pas encore disponible."
+ ],
+ "cover_tools_unavailable": [
+  "Funktion nicht verfügbar. Verbindung und aktive Zuordnung prüfen.",
+  "Fonction indisponible. Vérifiez la connexion et la configuration active."
+ ],
+ "cover_calibration_invalid": [
+  "Gültigen bestehenden Rollladen auswählen.",
+  "Choisissez un volet existant valide."
+ ],
+ "cover_calibration_confirm": [
+  "Messung und tatsächlich sichtbare Endlage bestätigen.",
+  "Confirmez la mesure et la position finale réellement visible."
+ ],
+ "cover_calibration_time": [
+  "Beide Fahrzeiten müssen endliche Zahlen zwischen 1 und 600 Sekunden sein.",
+  "Les deux durées doivent être des nombres finis de 1 à 600 secondes."
+ ],
+ "cover_reference_confirm": [
+  "Sichtbare Endlage ausdrücklich bestätigen.",
+  "Confirmez explicitement la position finale visible."
+ ],
+ "cover_reference_invalid": [
+  "Gültigen Rollladen und vollständige Endlage auswählen.",
+  "Choisissez un volet valide et une position finale complète."
+ ],
+ "cover_reference_unavailable": [
+  "Referenz nicht möglich: kalibrierter Rollladen muss verbunden und mit empfangener Stoppmeldung stillstehen.",
+  "Référence impossible : le volet calibré doit être connecté et immobile avec un arrêt reçu."
+ ],
+ "cover_reference_stale": [
+  "Zustand inzwischen geändert. Endlage erneut vor Ort prüfen.",
+  "L’état a changé. Revérifiez la position finale sur place."
+ ],
+ "link_connected": [
+  "Verbunden",
+  "Connecté"
+ ],
+ "link_disconnected": [
+  "Getrennt",
+  "Déconnecté"
+ ],
+ "link_connecting": [
+  "Verbindet",
+  "Connexion en cours"
+ ],
+ "link_unreachable": [
+  "Nicht erreichbar",
+  "Inaccessible"
+ ],
+ "link_auth_rejected": [
+  "Anmeldung abgelehnt",
+  "Authentification refusée"
+ ],
+ "link_rejected": [
+  "Abgelehnt",
+  "Refusé"
+ ],
+ "link_stopped": [
+  "Gestoppt",
+  "Arrêté"
+ ],
+ "link_unavailable": [
+  "Nicht verfügbar",
+  "Indisponible"
+ ],
+ "link_unknown": [
+  "Unbekannt",
+  "Inconnu"
+ ]
 });
 let language='de';
 try { const saved=localStorage.getItem('dovit.language'); language=['de','fr'].includes(saved)?saved:(navigator.language.startsWith('fr')?'fr':'de'); } catch { language=navigator.language.startsWith('fr')?'fr':'de'; }

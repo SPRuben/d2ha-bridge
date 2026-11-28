@@ -52,7 +52,7 @@ def check(inventory=None, notes=None, app='d2ha_bridge'):
     version = config['version']
     require(re.fullmatch(r'\d+\.\d+\.\d+', version), 'Use a three-part version')
     require(config['slug'] == 'd2ha_bridge', 'Incorrect app identity')
-    require(config['version'] == '3.1.1', 'Incorrect app release version')
+    require(config['version'] == '3.3.0', 'Incorrect app release version')
     require(config['boot'] == 'manual', 'Incorrect app boot default')
     app_definitions = sorted(path.parent.name for path in ROOT.glob('*/config.yaml'))
     require(app_definitions == ['d2ha_bridge'], 'Only the current app may be advertised')

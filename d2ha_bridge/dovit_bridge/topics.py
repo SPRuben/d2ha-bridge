@@ -13,6 +13,9 @@ SWITCH_TOPIC_RE = re.compile(r"^dovit/switch/(\d+)/set$")
 
 LIGHT_CMD_TOPIC_WILDCARD = "dovit/light/+/set"
 LIGHT_STATE_TOPIC_FMT = "dovit/light/{id}/state"
+LIGHT_BRIGHTNESS_CMD_WILDCARD = "dovit/light/+/brightness/set"
+LIGHT_BRIGHTNESS_STATE_FMT = "dovit/light/{id}/brightness"
+LIGHT_BRIGHTNESS_TOPIC_RE = re.compile(r"^dovit/light/(\d+)/brightness/set$")
 
 COVER_CMD_TOPIC_WILDCARD = "dovit/cover/+/set"
 COVER_CMD_TOPIC_FMT = "dovit/cover/{id}/set"

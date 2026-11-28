@@ -1,0 +1,22 @@
+{
+  "send_cover_frame": "5c9938b7a2669654f7b4a96d91d2a207ba36db0374c22342e0ab8d43c01aa20c",
+  "send_frame": "1e95cb207f0159e57f375f5dbe7e1de63252887e7de6d7e906dc5575050573af",
+  "_send_frame": "2987f18c5587c7f98cce921d7fe998e80d93d5fccb44791b566a686b69c474ea",
+  "send_alarm_password": "57642c655df3e3aa0a9d936dda8176251c6b16ed066ba9a358c35a380c0d8a49",
+  "on_message": "2441659d7c2d7754d661dc6c9c0ccc3aa0e403696ebc79881f52a0dc89171eab",
+  "_send_alarm_group": "cd1e0a389944c81015a58b055f8df4ecf1fe821a9e5bca0c2f693b35c7150124",
+  "send_switch": "587dd89a8bf69851e30be8f05e17c783fef351a546efc7054a95c650ea43c194",
+  "_send_switch": "8516c9ee00fc3c5089fb39392c5648a6d969bfb07df2eab26e3487ae2ed0fe46",
+  "send_light": "8f8085bf3753e3476d697c153bce645347af5eef95637a4a31015b13372eb601",
+  "_send_light": "1a71735e78cd924a9bcab8a5a2dab7ae9443245609b14e88db5113f2399dac9f",
+  "publish_combined_alarm_state": "eb601e6bd31974f371cdffd615f9e775d74c11f19a3c3d9fbd23206d7d7df8e4",
+  "_alarm_session_fresh": "611e3f7737d3d4bb3d23929b25d39d71d2b139ddffa51075b5b34ad5f930846a",
+  "_record_alarm_session_evidence": "464c4d8bcb419aacd83c869d8afe8098f25586e48e4fcb1cf433ef985176e304",
+  "_command_writer_valid": "efe03a36770e526bbcfbd5a7dc4c9e7e09a1287fad8dc08f2e945331b6518fe7",
+  "_capture_command_writer": "d010f2dc831f5ad0af5a4a536539c2204e665b389064dea7c8c1c7de8b91b88a",
+  "_state_routes": "fee90bdffcbb815b54680614bea606729206ddbe9443acd29ca4da9b5dfacff5",
+  "publish_light_discovery": "c746b4190bc1101c580ce848a9746167d2bbb999674a89f1b70daab3bcedff4a",
+  "publish_switch_discovery": "76fc204f725bc8bdb72ffccaf4009dcc6315bfbfe0d064818e89f635e8e08872",
+  "publish_alarm_discovery": "5991e20c2357fbd7c2caa64a856b506b24b6cafc77d4e4e8ca61457643bbbad4",
+  "publish_alarm_house_discovery": "bfa312e913a2c53cb189af0505baa2d8091aba8872d5d049ef25ae737a341ad3"
+}

@@ -470,3 +470,15 @@ not an actual household mapping and must not be copied into another installation
 without verifying that installation's endpoint and command semantics. The public
 package deliberately contains no active mapping or house-specific switch fragment.
 Live new-entity registration, physical command and HomeKit acceptance remain open.
+
+## Dimmbare Lichter ab 3.3.0
+
+In der Geräteverwaltung lässt sich unter **Lichttyp** Automatisch, Ein/Aus oder Dimmer auswählen. Die Auswahl folgt der bestehenden Vorschau/Bestätigung und wird beim nächsten Bridge-Start übernommen. Die Helligkeit lässt sich anschließend in Home Assistant am bestehenden Licht einstellen (0–100 %).
+
+Automatisch ist der Standard für vorhandene Zuordnungen. Erst ein gültiger Empfangswert größer als 1 und höchstens 100 an diesem zugeordneten Licht-Endpunkt erkennt einen Dimmer. 0 und 1 allein können beide Lichttypen bedeuten. Bis zum eindeutigen Empfang bleibt die bisherige Ein/Aus-Steuerung aktiv; bei bekannten Dimmern den Typ deshalb ausdrücklich auswählen. Ein/Aus verhindert die automatische Erkennung.
+
+Die erkannte Fähigkeit wird separat in `dovit_light_capabilities.json` neben der Gerätezuordnung gespeichert, ohne die Zuordnung umzuschreiben. Der Archivinhalt ist keine aktuelle Helligkeitsmeldung. Beschädigte Archive werden erhalten; automatische Speicherung ist dann gesperrt, manuelle Dimmer-Zuordnung bleibt möglich. Entfernte oder ausdrücklich als Ein/Aus konfigurierte Endpunkte werden beim Laden aus dem Erkennungsarchiv entfernt.
+
+Der fertige Dimmerbefehl verwendet Statetype 1. Der konfigurierte Statetype bleibt der Empfangs-Endpunkt. Home Assistant sendet Helligkeit auf `dovit/light/<ID>/brightness/set` und empfängt sie auf `dovit/light/<ID>/brightness`; die vorhandene Licht-Identität bleibt erhalten. Die Skala ist 100. Direktes ON der Bridge setzt einen Dimmer auf 100 %, OFF auf 0 %. HA kann seinen zuletzt bekannten Helligkeitswert beim Einschalten senden. Empfangswerte, nicht gesendete Befehle, bestimmen die Anzeige.
+
+Vor Neustarts beachten: Bei bereits aktivierten zeitgesteuerten Rollläden geht die aktuelle Positionsreferenz wie in 3.2 verloren. Eine neue Referenz darf nur anhand einer tatsächlich bekannten, gestoppten Endposition bestätigt werden.

@@ -34,3 +34,4 @@ dovit_devices*.json
 migration-private/
 source-info.json
 target-info.json
+dovit_light_capabilities.json

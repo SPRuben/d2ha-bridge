@@ -78,8 +78,11 @@ class ReadLoopSafetyTests(unittest.IsolatedAsyncioTestCase):
                 with self.subTest(device=device, value=value):
                     bridge = self.make_bridge([frame(device, value) + b'\0'])
                     await self.run_to_eof(bridge)
-                    bridge.mqtt.publish.assert_called_once_with(
-                        topic.format(id=target), expected, qos=1, retain=True)
+                    if device == 4 and value == '-1':
+                        bridge.mqtt.publish.assert_not_called()  # outside the light value range
+                    else:
+                        bridge.mqtt.publish.assert_called_once_with(
+                            topic.format(id=target), expected, qos=1, retain=True)
 
     async def test_malformed_xml_does_not_block_following_valid_frame(self):
         bridge = self.make_bridge([b'<hidv-state><device\0' + frame(4, '1') + b'\0'])

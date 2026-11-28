@@ -23,6 +23,10 @@ def validate_draft(raw, monitor):
     dev_id, st = integer('id'), integer('statetype')
     info = dict(name=name.strip(), statetype=st)
     endpoints = [(dev_id, st)]
+    if category == 'lights' and 'light_mode' in raw:
+        if raw['light_mode'] not in ('auto', 'onoff', 'dimmer'):
+            raise ValueError('light_mode_invalid')
+        info['light_mode'] = raw['light_mode']
     if category == 'contacts':
         cls = raw.get('device_class')
         if cls not in ('door', 'window', 'garage_door'):

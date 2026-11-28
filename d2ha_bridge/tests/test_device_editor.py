@@ -211,8 +211,8 @@ class EditorTests(unittest.TestCase):
         self.path.write_text(json.dumps(dict(self.maps, _removed_discovery=['lights:19'])))
         bridge.publish_all_discovery_once()
         bridge.publish_all_discovery_once()
-        self.assertEqual(bridge.mqtt.publish.call_count, 4)
-        for topic in ('homeassistant/light/dovit_light_19/config', 'dovit/light/19/state'):
+        self.assertEqual(bridge.mqtt.publish.call_count, 6)
+        for topic in ('homeassistant/light/dovit_light_19/config', 'dovit/light/19/state', 'dovit/light/19/brightness'):
             matching = [entry for entry in bridge.mqtt.publish.call_args_list if entry.args[0] == topic]
             self.assertEqual(len(matching), 2)
             for entry in matching:

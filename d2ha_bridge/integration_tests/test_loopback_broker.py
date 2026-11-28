@@ -185,6 +185,7 @@ class LoopbackBrokerTests(unittest.IsolatedAsyncioTestCase):
         retired = {
             'homeassistant/light/dovit_light_19/config': '{"unique_id":"dovit_light_19"}',
             'dovit/light/19/state': 'ON',
+            'dovit/light/19/brightness': '45',
             'homeassistant/climate/dovit_climate_44/config': '{"unique_id":"dovit_climate_44"}',
             'dovit/thermostat/44/current_temperature': '20.1250',
             'dovit/thermostat/44/target_temperature': '22.50',
@@ -193,6 +194,7 @@ class LoopbackBrokerTests(unittest.IsolatedAsyncioTestCase):
         preserved = {
             'homeassistant/light/dovit_light_20/config': '{"unique_id":"dovit_light_20"}',
             'dovit/light/20/state': 'OFF',
+            'dovit/light/20/brightness': '0',
             # This is a test-only topic, never an actual bridge command subscription.
             'integration/unrelated/set': 'command_sentinel',
             'integration/unrelated/state': 'unrelated_state',

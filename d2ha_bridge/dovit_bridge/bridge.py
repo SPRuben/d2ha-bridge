@@ -14,6 +14,7 @@ from typing import Dict, Tuple, Set
 
 from .config import Config
 from .light_control import light_frame
+from .dimmer import LightCapabilities, brightness_value, brightness_frame
 from .web_monitor import Monitor
 from .alarm_partitions import partition_ids
 from .mqtt_client import MqttWrapper
@@ -36,6 +37,7 @@ from .topics import (
     ALARM_STATE_AVAILABILITY_TOPIC_FMT,
     ALARM_TEXT_AVAILABILITY_TOPIC_FMT,
     LIGHT_CMD_TOPIC_WILDCARD,
+    LIGHT_BRIGHTNESS_CMD_WILDCARD, LIGHT_BRIGHTNESS_TOPIC_RE, LIGHT_BRIGHTNESS_STATE_FMT,
     SWITCH_CMD_TOPIC_WILDCARD,
     SWITCH_STATE_TOPIC_FMT,
     SWITCH_TOPIC_RE,
@@ -130,6 +132,10 @@ class CoverRuntime:
     ticker_task: asyncio.Task | None = None
     pending_direction: str | None = None
     command_writer: object = None
+    reference_valid: bool = False
+    observed_stopped: bool = False
+    revision: int = 0
+    provenance: str = 'unknown'
 
 class DovitBridge:
     def __init__(self, cfg: Config):
@@ -148,6 +154,10 @@ class DovitBridge:
         self.cover_positions: Dict[int, int] = load_cover_positions(self.cfg.cover_position_file)
         self.cover_runtime: Dict[int, CoverRuntime] = {}
         self.cover_last_published_positions: Dict[int, int] = {}
+        from .diagnostics import ConnectionFacts
+        self.connection_facts = ConnectionFacts()
+        self.alarm_sync_requested = False
+        self.light_capabilities = LightCapabilities(self.cfg.devices_file.with_name("dovit_light_capabilities.json"))
         self.reload_device_maps()
         self.alarm_partition_raw_states: Dict[int, float] = {}
         self.alarm_partition_triggered: Set[int] = set()
@@ -176,6 +186,8 @@ class DovitBridge:
         self.mqtt.on_connect = self.on_connect
         self.mqtt.on_message = self.on_message
         self.monitor.runtime_status = self.setup_status
+        self.monitor.runtime_diagnostics = self.runtime_diagnostics
+        self.monitor.cover_reference = self
 
         # Dovit TCP
         self.dovit = DovitTcp(cfg.dovit_host, cfg.dovit_port)
@@ -197,6 +209,8 @@ class DovitBridge:
         self.lights, self.shutters, self.thermostats, self.motions, self.contacts, self.alarms = reload_maps(self.cfg.devices_file)
         self.switches = as_int_keys(load_devices(self.cfg.devices_file).get("switches", {}))
         sanity_check_maps(self.lights, self.shutters)
+        if hasattr(self, "light_capabilities"):
+            self.light_capabilities.reconcile(self.lights)
         self.refresh_monitor_routes()
         LOGGER.info('%s', f"DEBUG: Devices file path = {self.cfg.devices_file}")
         LOGGER.info('%s', f"DEBUG: Devices file exists = {self.cfg.devices_file.exists()}")
@@ -211,12 +225,115 @@ class DovitBridge:
 
     def refresh_monitor_routes(self):
         """Reflect active maps only; pending editor drafts are never live routes."""
-        self.monitor.configure({name: getattr(self, name, {}) for name in
-                                ("lights", "switches", "shutters", "thermostats", "motions", "contacts", "alarms")}, include_system=True)
+        maps = {name: getattr(self, name, {}) for name in
+                ("lights", "switches", "shutters", "thermostats", "motions", "contacts", "alarms")}
+        maps['lights'] = {key: dict(info, dimmable=self.light_is_dimmer(key))
+                          for key, info in maps['lights'].items()}
+        self.monitor.configure(maps, include_system=True)
 
     # -------------------
     # Covers
     # -------------------
+    @staticmethod
+    def cover_position_availability_topic(dev_id):
+        # Additional evidence only for timed covers; all compatibility IDs stay.
+        return f'dovit/cover/{dev_id}/position/availability'
+
+    def publish_cover_reference_availability(self):
+        results = []
+        # Include covers with no telemetry yet: retained online from a previous
+        # process must never survive startup just because runtime is still lazy.
+        for dev_id, info in list(getattr(self, 'shutters', {}).items()):
+            if self.cover_supports_position(dev_id, info):
+                runtime = self.get_cover_runtime(dev_id, info)
+                available = (runtime.reference_valid and dev_id in self.cover_last_published_positions)
+                results.append(self._publish_session_diagnostic(self.cover_position_availability_topic(dev_id),
+                                                               'online' if available else 'offline'))
+        return results
+
+    def cover_snapshot(self):
+        entries = []
+        for dev_id, info in list(self.shutters.items()):
+            runtime = self.cover_runtime.get(dev_id)
+            timed = self.cover_supports_position(dev_id, info)
+            valid = bool(runtime and runtime.reference_valid)
+            entries.append(dict(id=str(dev_id), name=info.get('name', str(dev_id)),
+                timed=timed, calibration_valid=self.cover_calibration_valid(info), reference_valid=valid,
+                provenance=runtime.provenance if runtime else 'stored' if dev_id in self.cover_positions else 'unknown',
+                position=self.estimate_cover_position(dev_id, info) if valid else None,
+                stored_position=self.cover_positions.get(dev_id),
+                reference_revision=runtime.revision if runtime else 0,
+                can_reference=bool(timed and self.monitor.connected and runtime and
+                    runtime.observed_stopped and not runtime.direction and not runtime.pending_direction)))
+        return entries
+
+    def runtime_diagnostics(self):
+        readings = set(self._alarm_session_readings) | set(self._alarm_session_triggers)
+        configured = len(self.alarms)
+        responses = len(readings & set(self.alarms)) if self.monitor.connected else 0
+        covers = self.cover_snapshot()
+        return dict(dovit=self.connection_facts.snapshot(), mqtt=self.mqtt.diagnostics(),
+            alarms=dict(configured=configured, responses=responses, missing=configured-responses,
+                        sync_requested=self.alarm_sync_requested, fresh=self._alarm_session_fresh()),
+            covers=dict(configured=len(covers), timed=sum(c['timed'] for c in covers),
+                        referenced=sum(c['timed'] and c['reference_valid'] for c in covers),
+                        uncertain=sum(c['timed'] and not c['reference_valid'] for c in covers)),
+            cover_details=covers)
+
+    def confirm_cover_reference(self, raw):
+        self._require_bridge_loop()
+        if not isinstance(raw, dict) or raw.get('confirm') is not True:
+            raise ValueError('cover_reference_confirm')
+        key = raw.get('id')
+        if not isinstance(key, str) or not key.isascii() or not key.isdigit() or str(int(key)) != key:
+            raise ValueError('cover_reference_invalid')
+        dev_id = int(key)
+        info = self.shutters.get(dev_id)
+        runtime = self.cover_runtime.get(dev_id)
+        endpoint = raw.get('position')
+        if type(endpoint) is not int or endpoint not in (0, 100) or not info:
+            raise ValueError('cover_reference_invalid')
+        if (not self.monitor.connected or not self.cover_supports_position(dev_id, info)
+                or not runtime or not runtime.observed_stopped or runtime.direction or runtime.pending_direction):
+            raise ValueError('cover_reference_unavailable')
+        if (type(raw.get('reference_revision')) is not int
+                or raw['reference_revision'] != runtime.revision):
+            raise ValueError('cover_reference_stale')
+        # Persist using the old numeric format before granting a live reference.
+        previous = self.cover_positions.copy()
+        self.cover_positions[dev_id] = endpoint
+        try:
+            self.persist_cover_positions()
+        except (OSError, ValueError):
+            self.cover_positions = previous
+            raise
+        runtime.start_position = endpoint
+        runtime.reference_valid = True
+        runtime.provenance = 'confirmed_endpoint'
+        runtime.revision += 1
+        self.publish_cover_position(dev_id, info, endpoint, force=True)
+        return dict(reference_valid=True, position=endpoint)
+
+    def reference_request(self, raw):
+        """Marshal an Ingress thread onto the same loop as incoming telemetry."""
+        if not self.loop or self.loop.is_closed():
+            raise ValueError('cover_reference_unavailable')
+        import concurrent.futures
+        result = concurrent.futures.Future()
+        def apply():
+            if not result.set_running_or_notify_cancel():
+                return
+            try:
+                result.set_result(self.confirm_cover_reference(raw))
+            except Exception as exc:
+                result.set_exception(exc)
+        self.loop.call_soon_threadsafe(apply)
+        try:
+            return result.result(timeout=4)
+        except concurrent.futures.TimeoutError:
+            result.cancel()
+            raise ValueError('cover_reference_unavailable') from None
+
     def normalize_cover_position(self, value: float | int) -> int:
         return max(0, min(100, int(round(float(value)))))
 
@@ -227,13 +344,17 @@ class DovitBridge:
         return float(info.get("travel_time_down", fallback) or 0.0)
 
     def cover_supports_position(self, dev_id: int, info: dict | None = None) -> bool:
-        if self.cfg.cover_position_mode.strip().lower() != "timed":
-            return False
-
         info = info or self.shutters.get(dev_id) or {}
         if str(info.get("position_mode", "timed")).strip().lower() == "legacy":
             return False
+        if (self.cfg.cover_position_mode.strip().lower() != "timed"
+                and not (info.get('timed_position_enabled') is True
+                         and info.get('position_mode') == 'timed')):
+            return False
 
+        return self.cover_calibration_valid(info)
+
+    def cover_calibration_valid(self, info):
         try:
             times = [self.cover_travel_time(info, d) for d in ("opening", "closing")]
             return all(math.isfinite(t) and t > 0 for t in times)
@@ -250,15 +371,9 @@ class DovitBridge:
         return self.normalize_cover_position(info.get("initial_position", 100))
 
     def initialize_cover_positions(self) -> None:
-        changed = False
-        for dev_id, info in self.shutters.items():
-            if not self.cover_supports_position(dev_id, info):
-                continue
-            if dev_id not in self.cover_positions:
-                self.cover_positions[dev_id] = self.cover_default_position(info)
-                changed = True
-        if changed:
-            self.persist_cover_positions()
+        # Old numeric files remain readable; defaults are never an end-position.
+        # References intentionally live only in the current observed TCP session.
+        pass
 
     def persist_cover_positions(self) -> None:
         save_cover_positions(self.cfg.cover_position_file, self.cover_positions)
@@ -266,7 +381,8 @@ class DovitBridge:
     def get_cover_runtime(self, dev_id: int, info: dict | None = None) -> CoverRuntime:
         runtime = self.cover_runtime.get(dev_id)
         if runtime is None:
-            runtime = CoverRuntime(start_position=self.cover_positions.get(dev_id, self.cover_default_position(info or {})))
+            runtime = CoverRuntime(start_position=self.cover_positions.get(dev_id, self.cover_default_position(info or {})),
+                                   provenance='stored' if dev_id in self.cover_positions else 'unknown')
             self.cover_runtime[dev_id] = runtime
         return runtime
 
@@ -310,11 +426,18 @@ class DovitBridge:
             return
         if not self.mqtt.connected:
             return
+        runtime = self.get_cover_runtime(dev_id, info)
+        if not runtime.reference_valid:
+            self.mqtt.publish(COVER_POSITION_STATE_TOPIC_FMT.format(id=dev_id), '', qos=1, retain=True)
+            self.mqtt.publish(self.cover_position_availability_topic(dev_id), 'offline', qos=1, retain=True)
+            self.cover_last_published_positions.pop(dev_id, None)
+            return
 
         current = self.normalize_cover_position(
             self.estimate_cover_position(dev_id, info) if position is None else position
         )
         if not force and self.cover_last_published_positions.get(dev_id) == current:
+            self._publish_session_diagnostic(self.cover_position_availability_topic(dev_id), 'online')
             return
 
         topic = COVER_POSITION_STATE_TOPIC_FMT.format(id=dev_id)
@@ -322,6 +445,7 @@ class DovitBridge:
         if result.rc != 0:
             return
         self.cover_last_published_positions[dev_id] = current
+        self._publish_session_diagnostic(self.cover_position_availability_topic(dev_id), 'online')
         LOGGER.info('%s', f"Dovit -> MQTT (cover position): id={dev_id} position={current}")
 
     async def cover_position_ticker(self, dev_id: int) -> None:
@@ -345,10 +469,12 @@ class DovitBridge:
 
     def start_cover_motion(self, dev_id: int, info: dict, direction: str) -> None:
         runtime = self.get_cover_runtime(dev_id, info)
+        runtime.observed_stopped = False
 
         if runtime.direction == direction:
             self.publish_cover_position(dev_id, info)
             return
+        runtime.revision += 1
 
         current_position = self.estimate_cover_position(dev_id, info)
 
@@ -359,6 +485,8 @@ class DovitBridge:
         runtime.direction = direction
         runtime.started_at = time.monotonic()
         runtime.start_position = current_position
+        if runtime.reference_valid:
+            runtime.provenance = 'estimated'
 
         if runtime.pending_direction == direction:
             runtime.pending_direction = None
@@ -378,6 +506,9 @@ class DovitBridge:
 
     def finish_cover_motion(self, dev_id: int, info: dict) -> int:
         runtime = self.get_cover_runtime(dev_id, info)
+        if not runtime.observed_stopped or runtime.direction or runtime.pending_direction:
+            runtime.revision += 1
+        runtime.observed_stopped = True
 
         if runtime.direction in ("opening", "closing"):
             final_position = self.estimate_cover_position(dev_id, info)
@@ -395,8 +526,9 @@ class DovitBridge:
         self.cancel_cover_stop_task(runtime)
         self.cancel_cover_ticker_task(runtime)
 
-        self.cover_positions[dev_id] = final_position
-        self.persist_cover_positions()
+        if runtime.reference_valid:
+            self.cover_positions[dev_id] = final_position
+            self.persist_cover_positions()
         self.publish_cover_position(dev_id, info, final_position, force=True)
         return final_position
 
@@ -440,7 +572,7 @@ class DovitBridge:
     def schedule_cover_target_stop(self, dev_id: int, info: dict) -> None:
         runtime = self.get_cover_runtime(dev_id, info)
         self.cancel_cover_stop_task(runtime)
-        if runtime.target_position is None or runtime.direction is None:
+        if not runtime.reference_valid or runtime.target_position is None or runtime.direction is None:
             return
         # Endpoints use Dovit's full run so an estimated position can resynchronise.
         if runtime.target_position in (0, 100):
@@ -466,6 +598,9 @@ class DovitBridge:
         runtime.command_writer = expected_writer
         current_position = self.estimate_cover_position(dev_id, info)
         target_position = self.normalize_cover_position(target_position)
+        if not runtime.reference_valid and target_position not in (0, 100):
+            LOGGER.warning('Cover percentage command rejected: reference required')
+            return
 
         if runtime.pending_direction:
             runtime.pending_direction = None
@@ -550,13 +685,19 @@ class DovitBridge:
 
     def reset_cover_motion(self) -> None:
         # Never replay an old scheduled STOP into a new TCP session.
-        for runtime in self.cover_runtime.values():
+        for runtime in getattr(self, 'cover_runtime', {}).values():
             self.cancel_cover_stop_task(runtime)
             self.cancel_cover_ticker_task(runtime)
             runtime.direction = None
             runtime.pending_direction = None
             runtime.target_position = None
             runtime.command_writer = None
+            runtime.reference_valid = False
+            runtime.observed_stopped = False
+            runtime.revision += 1
+            runtime.provenance = 'uncertain'
+        if hasattr(self, 'cover_positions'):
+            self.publish_all_cover_positions()
 
     # -------------------
     # MQTT callbacks
@@ -567,6 +708,10 @@ class DovitBridge:
 
     def set_dovit_connected(self, connected: bool):
         self._require_bridge_loop()
+        if hasattr(self, 'connection_facts'):
+            self.connection_facts.connection(connected)
+        if not connected:
+            self.reset_cover_motion()
         self.monitor.connected = bool(connected)
         if (getattr(self, '_session_initialized', False)
                 and self._dovit_connected == bool(connected)):
@@ -612,6 +757,9 @@ class DovitBridge:
                     continue
                 if dev_id >= 0 and statetype >= 0:
                     routes[topic_fmt.format(id=key)] = ('thermostats', key, role, dev_id, statetype)
+        for key, info in getattr(self, 'lights', {}).items():
+            if self.light_is_dimmer(key):
+                routes[LIGHT_BRIGHTNESS_STATE_FMT.format(id=key)] = ('lights', key, 'brightness', key, int(info['statetype']))
         return routes
 
     def _prune_state_cache(self):
@@ -656,6 +804,7 @@ class DovitBridge:
         dovit_ok = self._publish_session_diagnostic(DOVIT_STATUS_TOPIC,
                                          'online' if getattr(self, '_dovit_connected', False) else 'offline')
         results = [dovit_ok]
+        results.extend(self.publish_cover_reference_availability())
         active = getattr(self, '_dovit_connected', False)
         self._prune_state_cache()
         if active:
@@ -736,6 +885,7 @@ class DovitBridge:
         client.subscribe(SWITCH_CMD_TOPIC_WILDCARD)
         LOGGER.info("Subscribed: %s", SWITCH_CMD_TOPIC_WILDCARD)
         client.subscribe(LIGHT_CMD_TOPIC_WILDCARD)
+        client.subscribe(LIGHT_BRIGHTNESS_CMD_WILDCARD)
         LOGGER.info('%s %s', "Subscribed:", LIGHT_CMD_TOPIC_WILDCARD)
 
         client.subscribe(COVER_CMD_TOPIC_WILDCARD)
@@ -757,6 +907,9 @@ class DovitBridge:
         self._require_bridge_loop()
         if not self.mqtt.connected:
             return
+        # Await a fresh live position publish; never replay stored estimates.
+        if hasattr(self, 'cover_last_published_positions'):
+            self.cover_last_published_positions.clear()
         if self._discovery_publication_enabled():
             self.publish_all_discovery_once(reason="connect")
         else:
@@ -1031,6 +1184,21 @@ class DovitBridge:
                 expected_writer=accepted_writer)
             return
 
+        # Brightness intent never enables dimming on an unrecognized binary light.
+        mb = LIGHT_BRIGHTNESS_TOPIC_RE.fullmatch(msg.topic)
+        if mb:
+            dev_id = int(mb.group(1))
+            if not self.light_is_dimmer(dev_id):
+                return
+            try:
+                value = brightness_value(msg.payload.decode('utf-8', errors='strict'))
+            except (ValueError, UnicodeDecodeError):
+                return
+            self._schedule_session_command(
+                lambda writer: self.send_brightness(dev_id, value, expected_writer=writer),
+                expected_writer=accepted_writer)
+            return
+
         # LIGHT COMMANDS
         ml = LIGHT_TOPIC_RE.match(msg.topic)
         if not ml:
@@ -1065,7 +1233,30 @@ class DovitBridge:
     async def _send_light(self, dev_id, action, expected_writer):
         if dev_id not in self.lights:
             return False
+        if action not in ('ON', 'OFF'):
+            return False
+        if self.light_is_dimmer(dev_id):
+            return await self._send_brightness(dev_id, 100 if action == 'ON' else 0, expected_writer)
         return await self.send_frame(light_frame(dev_id, self.lights[dev_id]['statetype'], action), expected_writer=expected_writer)
+
+    def light_is_dimmer(self, dev_id):
+        info = getattr(self, 'lights', {}).get(dev_id)
+        if info is None:
+            return False
+        capabilities = getattr(self, 'light_capabilities', None)
+        return capabilities.is_dimmer(dev_id, info) if capabilities else info.get('light_mode') == 'dimmer'
+
+    def send_brightness(self, dev_id, value, *, expected_writer=_CAPTURE_WRITER):
+        return self._send_brightness(dev_id, value, self._capture_command_writer(expected_writer))
+
+    async def _send_brightness(self, dev_id, value, expected_writer):
+        if not self.light_is_dimmer(dev_id):
+            return False
+        try:
+            frame = brightness_frame(dev_id, value)
+        except ValueError:
+            return False
+        return await self.send_frame(frame, expected_writer=expected_writer)
 
     # -------------------
     # Discovery
@@ -1088,7 +1279,7 @@ class DovitBridge:
         name = info.get("name", f"Dovit Light {dev_id}")
         unique_id = f"dovit_light_{dev_id}"
         topic = discovery_topic(self.cfg.discovery_prefix, "light", unique_id)
-        payload = light_payload(self.cfg.discovery_node_id, dev_id, name)
+        payload = light_payload(self.cfg.discovery_node_id, dev_id, name, dimmable=self.light_is_dimmer(dev_id))
         self.mqtt.publish(topic, dumps(payload), retain=True)
         LOGGER.info('%s %s %s', "Published discovery:", topic, name)
 
@@ -1113,6 +1304,8 @@ class DovitBridge:
                 position_topic=COVER_POSITION_STATE_TOPIC_FMT.format(id=dev_id),
                 set_position_topic=COVER_POSITION_CMD_TOPIC_FMT.format(id=dev_id),
             )
+            payload['availability'].append(dict(topic=self.cover_position_availability_topic(dev_id),
+                                                 payload_available='online', payload_not_available='offline'))
         else:
             payload = cover_payload(self.cfg.discovery_node_id, dev_id, name)
         self.mqtt.publish(topic, dumps(payload), retain=True)
@@ -1228,7 +1421,7 @@ class DovitBridge:
 
     def _removed_mapping_state_topics(self, category, dev_id):
         formats = {
-            'lights': (LIGHT_STATE_TOPIC_FMT,),
+            'lights': (LIGHT_STATE_TOPIC_FMT, LIGHT_BRIGHTNESS_STATE_FMT),
             'switches': (SWITCH_STATE_TOPIC_FMT,),
             'shutters': (COVER_STATE_TOPIC_FMT, COVER_POSITION_STATE_TOPIC_FMT),
             'motions': (MOTION_STATE_TOPIC_FMT,),
@@ -1356,6 +1549,7 @@ class DovitBridge:
     # Dovit I/O
     # -------------------
     async def connect_dovit(self):
+        self.alarm_sync_requested = False
         await self.dovit.connect()
         if self.alarms:
             # Official DO.App initial read-only synchronization (default client).
@@ -1366,6 +1560,7 @@ class DovitBridge:
                 b'<clientid>-1</clientid></hisynch-ask>' + self.cfg.frame_sep,
                 expected_writer=self.dovit.writer,
             )
+            self.alarm_sync_requested = True
 
     def send_frame(self, xml_str: str, *, expected_writer=_CAPTURE_WRITER):
         return self._send_frame(xml_str, self._capture_command_writer(expected_writer))
@@ -1406,6 +1601,8 @@ class DovitBridge:
             chunk = await self.dovit.read(4096)
             if not chunk:
                 raise RuntimeError("Dovit connection closed by server.")
+            if hasattr(self, 'connection_facts'):
+                self.connection_facts.received()
             buffer += chunk
 
             sep = self.cfg.frame_sep
@@ -1567,7 +1764,21 @@ class DovitBridge:
                             LOGGER.warning("Invalid light state id=%s statetype=%s; check device mapping", dev_id, statetype)
                             continue
 
-                        state = "ON" if v >= 0.5 else "OFF"
+                        info = self.lights[dev_id]
+                        capabilities = getattr(self, 'light_capabilities', None)
+                        if not 0 <= v <= 100:
+                            continue
+                        if capabilities and capabilities.observe(dev_id, info, v):
+                            self.publish_light_discovery(dev_id, info)
+                            with self.monitor.lock:
+                                for device in self.monitor.devices:
+                                    if device['uid'] == f'lights:{dev_id}':
+                                        device['dimmable'] = True
+                        dimmable = self.light_is_dimmer(dev_id)
+                        if dimmable:
+                            self._publish_received_state(LIGHT_BRIGHTNESS_STATE_FMT.format(id=dev_id),
+                                                         format(v, '.6f'), dev_id, statetype)
+                        state = "ON" if (v > 0 if dimmable else v >= 0.5) else "OFF"
                         topic = LIGHT_STATE_TOPIC_FMT.format(id=dev_id)
                         LOGGER.info('%s', f"Dovit -> MQTT (light): id={dev_id} state={state}")
                         self._publish_received_state(topic, state, dev_id, statetype)
@@ -1598,6 +1809,19 @@ class DovitBridge:
                                 self.start_cover_motion(dev_id, shutter_info, "closing")
                             elif cover_state == "stopped":
                                 self.finish_cover_motion(dev_id, shutter_info)
+                            else:
+                                # An unrecognized movement report is not fresh position evidence.
+                                runtime = self.get_cover_runtime(dev_id, shutter_info)
+                                self.cancel_cover_stop_task(runtime)
+                                self.cancel_cover_ticker_task(runtime)
+                                runtime.reference_valid = False
+                                runtime.observed_stopped = False
+                                runtime.direction = None
+                                runtime.pending_direction = None
+                                runtime.target_position = None
+                                runtime.provenance = 'uncertain'
+                                runtime.revision += 1
+                                self.publish_cover_position(dev_id, shutter_info)
                         continue
 
                     # ---------------------------------------------------

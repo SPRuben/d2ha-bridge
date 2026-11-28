@@ -1,11 +1,8 @@
 # Guide utilisateur - D2HA Bridge
 
-**Version expérimentale 3.1.1 : erreurs possibles, utilisation à vos risques. La compatibilité avec toutes les versions du serveur Dovit est inconnue. Avec des partitions d’alarme configurées, la synchronisation initiale en lecture seule demande les états actuels après chaque connexion TCP. Sans réponses valides, l’alarme reste indisponible ; les états mémorisés ne remplacent jamais les valeurs actuelles.**
+**Version expérimentale 3.3.0 : erreurs possibles, utilisation à vos risques. La compatibilité avec toutes les versions du serveur Dovit est inconnue. Avec des partitions d’alarme configurées, la synchronisation initiale en lecture seule demande les états actuels après chaque connexion TCP. Sans réponses valides, l’alarme reste indisponible ; les états mémorisés ne remplacent jamais les valeurs actuelles.**
 
-Utilisation non commerciale du logiciel inchangé : gratuite. Les modifications
-du logiciel ou de ses documents et l’usage commercial exigent une permission
-écrite préalable ; les conditions commerciales sont convenues séparément.
-Vos propres réglages et affectations sont autorisés et restent vos données.
+MIT License, Copyright (c) 2026 SPRuben. Utilisation, modification et usage commercial sont autorisés selon les conditions MIT. Les mentions de licence et de copyright doivent être conservées.
 Licence : https://github.com/SPRuben/d2ha-bridge/blob/main/LICENSE
 
 D2HA Bridge is an independent, unofficial community project.
@@ -110,7 +107,7 @@ mqtt_port: 1883
 mqtt_user: "VOTRE_UTILISATEUR_MQTT"
 mqtt_pass: "VOTRE_MOT_DE_PASSE_MQTT"
 mqtt_tls: false
-mqtt_protocol: "3.1.1"
+mqtt_protocol: "3.3.0"
 devices_file: "/share/dovit_devices.json"
 enable_discovery: false
 publish_discovery: true
@@ -796,3 +793,27 @@ supplémentaire n’est ajouté au Web. Pour HomeKit, choisir l’entité HA ré
 créée dans le filtre HomeKit Bridge. La commande physique, l’inscription d’une
 nouvelle entité HA et HomeKit nécessitent une vérification sur votre système ;
 l’installation publique n’est pas encore confirmée en conditions réelles.
+
+## Volets : calibrage et référence
+
+Dans **Diagnostic → Volets : calibrage et référence**, choisissez un volet existant. Mesurez sur place les deux trajets complets avec le bouton mural ou l’application officielle (fermé → ouvert puis ouvert → fermé). Saisissez les deux durées séparées de 1 à 600 secondes, confirmez la mesure et la position finale visible, vérifiez l’aperçu et préparez explicitement la modification. L’assistant n’envoie aucune commande et ne redémarre pas la bridge. Le changement s’applique à ce seul volet après redémarrage manuel. Les noms, ID et autres affectations sont conservés. Appliquez ou annulez d’abord toute autre modification d’appareils en attente.
+
+0 % signifie entièrement fermé, 100 % entièrement ouvert. Les pourcentages sont des estimations temporelles linéaires, pas des hauteurs mesurées. Après chaque démarrage ou coupure du serveur, la position actuelle est inconnue. Les anciennes valeurs de `dovit_cover_positions.json` restent des valeurs enregistrées ; le format numérique reste compatible. Vérifiez sur place la position finale complète puis confirmez-la dans la même vue après réception d’un arrêt actuel. La confirmation est bloquée pendant le mouvement, en attente de confirmation de mouvement ou sans connexion. Elle n’envoie aucune commande.
+
+Les volets calibrés restent indisponibles dans HA/Apple Home jusqu’à la référence. Les cibles intermédiaires sont refusées ; les commandes restent accessibles via le système Dovit. Le sujet supplémentaire `dovit/cover/<ID>/position/availability` évite une disponibilité fondée sur une ancienne estimation ; les identités d’entités et d’appareils restent identiques. Les autres volets restent inchangés. Décochez l’activation pour revenir aux commandes classiques de ce seul volet après redémarrage ; les durées sont conservées.
+
+Avant utilisation étendue, vérifiez un seul volet observé : positions finales et 25/50/75 %, arrêt précoce, inversion, bouton mural, redémarrage et reconnexion. La latence et la mécanique influencent la précision. Avant le retour, annulez les modifications de calibrage en attente : 3.1.1 refuse cette nouvelle opération sans remplacer la configuration active. Pour revenir à 3.1.1, sauvegardez la configuration privée et les positions avant mise à jour, puis restaurez la configuration avec la bridge arrêtée. 3.1.1 ignore le nouveau marqueur ; avec l’ancien mode global `legacy`, les volets activés individuellement uniquement en 3.2 reviennent aux commandes classiques.
+
+### Diagnostic et rapport d’assistance
+
+Connexions, dernières connexion/réception et reconnexions sont comptées depuis ce démarrage. Pour l’alarme, requête initiale et réponses de partitions manquantes sont distinguées de la connexion TCP. La fraîcheur ne remplace pas un essai de l’alarme. Le rapport contient uniquement version, architecture, codes fixes et compteurs/indicateurs de disponibilité agrégés. Aucun identifiant secret, adresse privée, appareil/nom/ID, état d’alarme, trame ou jeton de session. Il est uniquement téléchargé, jamais envoyé automatiquement.
+
+## Variateurs à partir de 3.3.0
+
+Dans la gestion des appareils, **Type de lumière** propose Automatique, Marche/arrêt ou Variateur. Le choix suit la validation existante et est appliqué au prochain démarrage du pont. Home Assistant peut ensuite régler la luminosité de la même entité entre 0 et 100 %.
+
+Le mode automatique reconnaît un variateur après une valeur reçue supérieure à 1 et au plus égale à 100 sur le point affecté. Les valeurs 0 et 1 sont ambiguës ; choisissez explicitement Variateur pour un variateur connu avant la première valeur caractéristique. Marche/arrêt désactive cette détection. La capacité est conservée dans un fichier séparé `dovit_light_capabilities.json`, jamais comme luminosité actuelle.
+
+La commande finale utilise le statetype 1. Le statetype configuré désigne le retour d’état. ON direct règle un variateur à 100 %, OFF à 0 %. Home Assistant peut envoyer son dernier niveau connu lors de l’allumage. L’affichage dépend uniquement du retour reçu. Les commandes retenues, invalides ou liées à une ancienne connexion sont refusées.
+
+Comme en 3.2, un redémarrage invalide la référence actuelle des volets temporisés. Confirmez une nouvelle référence uniquement à une extrémité réellement connue et à l’arrêt.

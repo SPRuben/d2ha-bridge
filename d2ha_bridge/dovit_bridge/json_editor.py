@@ -113,6 +113,8 @@ def validate_document(text, current):
                 validated = validate_draft(raw, monitor)
                 # Extra fields (including calibration) remain visible, not freely writable.
                 allowed = {'name', 'statetype'}
+                if category == 'lights':
+                    allowed.add('light_mode')
                 if category == 'shutters':
                     allowed.add('command_statetype')
                 if category == 'contacts':
@@ -131,6 +133,7 @@ def validate_document(text, current):
                         info.get('statetype') != old.get('statetype') or
                         info.get('command_statetype', info['statetype']) != old.get('command_statetype', old['statetype'])):
                     info['position_mode'] = 'legacy'
+                    info['timed_position_enabled'] = False
                     legacy_covers.append(f'{category}:{key}')
                 changed_entries.append(_review_entry(category, key, validated['configuration']['name']))
             except (TypeError, KeyError, OverflowError, AttributeError):
