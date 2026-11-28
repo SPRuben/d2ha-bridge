@@ -1,11 +1,8 @@
 # Benutzerhandbuch - D2HA Bridge
 
-**Experimentelle Testversion 3.1.1: Fehler sind möglich; Nutzung auf eigene Gefahr. Kompatibilität mit jeder Dovit-Serverversion ist unbekannt. Bei zugeordneten Alarmpartitionen fragt die Bridge nach jeder TCP-Verbindung frische Zustände über die reine Start-Synchronisierung ab. Ohne gültige Antworten bleibt der Alarm nicht verfügbar; gespeicherte Zustände ersetzen keine aktuellen Werte.**
+**Experimentelle Testversion 3.3.0: Fehler sind möglich; Nutzung auf eigene Gefahr. Kompatibilität mit jeder Dovit-Serverversion ist unbekannt. Bei zugeordneten Alarmpartitionen fragt die Bridge nach jeder TCP-Verbindung frische Zustände über die reine Start-Synchronisierung ab. Ohne gültige Antworten bleibt der Alarm nicht verfügbar; gespeicherte Zustände ersetzen keine aktuellen Werte.**
 
-Unveränderte nichtkommerzielle Nutzung ist kostenlos. Änderungen am Programm
-oder seinen Dokumenten sowie kommerzielle Nutzung brauchen vorher schriftliche
-Erlaubnis; kommerzielle Bedingungen werden separat vereinbart. Eigene Einstellungen
-und Gerätezuordnungen sind erlaubt und bleiben deine Daten.
+MIT License, Copyright (c) 2026 SPRuben. Nutzung, Änderungen und kommerzielle Nutzung sind unter den Bedingungen der MIT-Lizenz erlaubt. Lizenz- und Copyright-Hinweise müssen erhalten bleiben.
 Lizenz: https://github.com/SPRuben/d2ha-bridge/blob/main/LICENSE
 
 D2HA Bridge is an independent, unofficial community project.
@@ -110,7 +107,7 @@ mqtt_port: 1883
 mqtt_user: "DEIN_MQTT_BENUTZER"
 mqtt_pass: "DEIN_MQTT_PASSWORT"
 mqtt_tls: false
-mqtt_protocol: "3.1.1"
+mqtt_protocol: "3.3.0"
 devices_file: "/share/dovit_devices.json"
 enable_discovery: false
 publish_discovery: true
@@ -799,3 +796,29 @@ binären Dovit-Rückmeldungen. Es gibt keine zusätzlichen Web-Schaltertestknöp
 Für HomeKit die tatsächlich angelegte HA-Entität im HomeKit-Bridge-Filter auswählen.
 Physische Schaltung, neue HA-Registrierung und HomeKit-Übernahme müssen an der
 eigenen Anlage geprüft werden; die öffentliche Installation ist noch nicht live bestätigt.
+
+## Rollläden: Kalibrierung und Referenz
+
+In **Diagnose → Rollläden: Kalibrierung und Referenz** einen vorhandenen Rollladen wählen. Beide vollständigen Fahrzeiten vor Ort mit Wandtaster oder offizieller App messen (geschlossen → offen und offen → geschlossen). Getrennte Sekundenwerte von 1 bis 600 eintragen, Messung und sichtbare Endlage bestätigen, Vorschau prüfen und die Änderung ausdrücklich vormerken. Der Assistent sendet keine Fahrbefehle und startet die Bridge nicht neu. Erst nach manuellem Neustart gilt die Änderung für diesen einzelnen Rollladen. Namen, IDs und andere Zuordnungen bleiben erhalten. Eine offene Geräteänderung muss vorher übernommen oder in der Geräteverwaltung verworfen werden.
+
+0 % bedeutet vollständig geschlossen, 100 % vollständig geöffnet. Prozentwerte sind lineare Zeitschätzungen, keine gemessenen Höhen. Nach jedem Start und jeder Serverunterbrechung ist die aktuelle Position unbekannt. Alte Werte in `dovit_cover_positions.json` gelten nur als gespeichert; das numerische Dateiformat bleibt unverändert. Vollständige Endlage vor Ort prüfen und in derselben Ansicht bestätigen, wenn eine aktuelle Stoppmeldung empfangen wurde. Während Bewegung, bei ausstehender Fahrbestätigung oder getrenntem Server ist die Bestätigung gesperrt. Die Bestätigung sendet keinen Fahrbefehl.
+
+Kalibrierte Rollläden bleiben in HA/Apple Home bis zur Referenz nicht verfügbar. Zwischenziele werden abgewiesen; Auf/Ab/Stopp sind im bestehenden Dovit-System weiterhin möglich. Die zusätzliche MQTT-Verfügbarkeit `dovit/cover/<ID>/position/availability` schützt vor veralteter Prozentanzeige; die Entitäts- und Geräteidentitäten bleiben gleich. Nicht kalibrierte Rollläden bleiben unverändert. Ohne Aktivierungs-Häkchen lässt sich nur der gewählte Rollladen nach einem Neustart auf Auf/Ab/Stopp zurückstellen; Fahrzeiten bleiben erhalten.
+
+Vor breiter Nutzung einen einzelnen Rollladen beobachtet bei Endlagen und 25/50/75 %, frühem Stopp, Richtungswechsel, Wandtaster, Neustart und Wiederverbindung prüfen. Latenz und Mechanik können die Genauigkeit beeinflussen. Vor dem Rückweg vorgemerkte Kalibrierungsänderungen verwerfen: 3.1.1 kann diese neue Operation nicht übernehmen, erhält aber die aktive Zuordnung. Für den Rückweg auf 3.1.1 private Zuordnung und Positionsdatei vor dem Update sichern und die Zuordnung bei gestoppter Bridge wiederherstellen. 3.1.1 ignoriert die neue Aktivierungsmarkierung; nur in 3.2 einzeln aktivierte Rollläden werden unter dem alten globalen `legacy`-Modus wieder ohne Prozentsteuerung verwendet.
+
+### Diagnose und Supportbericht
+
+Verbindungen, letzte Verbindung/Empfang und Neuverbindungen werden seit dem aktuellen Bridge-Start gezählt. Beim Alarm zeigt die Diagnose Start-Abfrage und fehlende Partitionsantworten getrennt von der TCP-Verbindung. Die Frischeprüfung ersetzt keinen Test der Alarmanlage. Der Supportbericht enthält ausschließlich Version, Architektur, feste Statuscodes und aggregierte Zähler/Verfügbarkeitsmerkmale. Keine Zugangsdaten, privaten Adressen, Gerätezuordnung/-namen/-IDs, Alarmzustände, Protokollframes oder Sitzungstokens. Er wird nur lokal heruntergeladen und nicht automatisch verschickt.
+
+## Dimmbare Lichter ab 3.3.0
+
+In der Geräteverwaltung lässt sich unter **Lichttyp** Automatisch, Ein/Aus oder Dimmer auswählen. Die Auswahl folgt der bestehenden Vorschau/Bestätigung und wird beim nächsten Bridge-Start übernommen. Die Helligkeit lässt sich anschließend in Home Assistant am bestehenden Licht einstellen (0–100 %).
+
+Automatisch ist der Standard für vorhandene Zuordnungen. Erst ein gültiger Empfangswert größer als 1 und höchstens 100 an diesem zugeordneten Licht-Endpunkt erkennt einen Dimmer. 0 und 1 allein können beide Lichttypen bedeuten. Bis zum eindeutigen Empfang bleibt die bisherige Ein/Aus-Steuerung aktiv; bei bekannten Dimmern den Typ deshalb ausdrücklich auswählen. Ein/Aus verhindert die automatische Erkennung.
+
+Die erkannte Fähigkeit wird separat in `dovit_light_capabilities.json` neben der Gerätezuordnung gespeichert, ohne die Zuordnung umzuschreiben. Der Archivinhalt ist keine aktuelle Helligkeitsmeldung. Beschädigte Archive werden erhalten; automatische Speicherung ist dann gesperrt, manuelle Dimmer-Zuordnung bleibt möglich. Entfernte oder ausdrücklich als Ein/Aus konfigurierte Endpunkte werden beim Laden aus dem Erkennungsarchiv entfernt.
+
+Der fertige Dimmerbefehl verwendet Statetype 1. Der konfigurierte Statetype bleibt der Empfangs-Endpunkt. Home Assistant sendet Helligkeit auf `dovit/light/<ID>/brightness/set` und empfängt sie auf `dovit/light/<ID>/brightness`; die vorhandene Licht-Identität bleibt erhalten. Die Skala ist 100. Direktes ON der Bridge setzt einen Dimmer auf 100 %, OFF auf 0 %. HA kann seinen zuletzt bekannten Helligkeitswert beim Einschalten senden. Empfangswerte, nicht gesendete Befehle, bestimmen die Anzeige.
+
+Vor Neustarts beachten: Bei bereits aktivierten zeitgesteuerten Rollläden geht die aktuelle Positionsreferenz wie in 3.2 verloren. Eine neue Referenz darf nur anhand einer tatsächlich bekannten, gestoppten Endposition bestätigt werden.

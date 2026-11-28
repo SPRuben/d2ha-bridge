@@ -60,6 +60,7 @@ class CommandSessionTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(self.b.cover_runtime, {})
 
     async def test_valid_commands_send_using_same_writer(self):
+        self.b.get_cover_runtime(20, self.b.shutters[20]).reference_valid = True
         for topic, payload in (
             ('dovit/light/19/set', b'ON'), ('dovit/cover/20/set', b'STOP'),
             ('dovit/cover/20/set_position', b'50'), ('dovit/thermostat/44/set', b'22'),
@@ -218,6 +219,7 @@ class CommandSessionTests(unittest.IsolatedAsyncioTestCase):
         self.b.dovit.send.assert_not_called()
 
     async def test_pending_cover_direction_preserves_writer_into_timer(self):
+        self.b.get_cover_runtime(20, self.b.shutters[20]).reference_valid = True
         self.b.handle_cover_target_position(20, 50, expected_writer=self.writer)
         await self.flush()
         self.replace()

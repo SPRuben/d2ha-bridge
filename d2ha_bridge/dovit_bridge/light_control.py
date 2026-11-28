@@ -45,10 +45,12 @@ class LightControl:
             command = dict(request_id=token, id=dev_id, statetype=st, action=action,
                            status='requested', started=now, after=self.monitor.sequence,
                            simulation=self.simulation, matched=False)
+            if device.get('dimmable') or device.get('light_mode') == 'dimmer':
+                command['expected'] = 100 if action == 'ON' else 0
             self.monitor.commands[token] = command
         if self.simulation:
             self._finish(token, True)
-            self.monitor.observe(dev_id, st, '1.0' if action == 'ON' else '0.0')
+            self.monitor.observe(dev_id, st, str(command.get('expected', 1.0 if action == 'ON' else 0.0)))
         else:
             asyncio.run_coroutine_threadsafe(self._send(token, writer, now + 2), self.loop)
         return dict(command)

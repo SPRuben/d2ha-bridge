@@ -1,5 +1,5 @@
 name: D2HA Bridge
-version: "3.1.1"
+version: "3.3.0"
 ingress: true
 ingress_port: 8099
 panel_icon: mdi:bridge

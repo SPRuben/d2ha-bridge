@@ -18,13 +18,17 @@ class StateReplayTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_failed_position_enqueue_does_not_suppress_next_publication(self):
         b = self.b
+        b.get_cover_runtime(20, b.shutters[20]).reference_valid = True
         b.cfg.cover_position_mode = 'timed'
         b.mqtt.publish.return_value.rc = 4
         b.publish_cover_position(20, b.shutters[20], position=50)
         self.assertEqual(b.cover_last_published_positions, {})
         b.mqtt.publish.return_value.rc = 0
         b.publish_cover_position(20, b.shutters[20], position=50)
-        self.assertEqual(b.mqtt.publish.call_count, 2)
+        self.assertEqual([entry for entry in b.mqtt.publish.call_args_list
+                          if entry.args[0] == 'dovit/cover/20/position'],
+                         [call('dovit/cover/20/position', '50', qos=1, retain=True)] * 2)
+        b.mqtt.publish.assert_any_call('dovit/cover/20/position/availability', 'online', qos=1, retain=True)
         self.assertEqual(b.cover_last_published_positions, {20: 50})
         self.assertEqual(b._state_cache, {})
 
@@ -212,10 +216,13 @@ class StateReplayTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_estimated_cover_positions_do_not_enter_cache(self):
         b = self.b
+        b.get_cover_runtime(20, b.shutters[20]).reference_valid = True
         b.cfg.cover_position_mode = 'timed'
         b.publish_cover_position(20, b.shutters[20], position=75, force=True)
         self.assertEqual(b._state_cache, {})
-        b.mqtt.publish.assert_called_once_with('dovit/cover/20/position', '75', qos=1, retain=True)
+        self.assertEqual(b.mqtt.publish.call_args_list, [
+            call('dovit/cover/20/position', '75', qos=1, retain=True),
+            call('dovit/cover/20/position/availability', 'online', qos=1, retain=True)])
         b.mqtt.reset_mock()
         b.republish_session_status()
         self.assertFalse(any(c.args[0] == 'dovit/cover/20/position'

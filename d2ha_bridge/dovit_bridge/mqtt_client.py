@@ -52,6 +52,10 @@ class MqttWrapper:
         self._diagnostic_state = 'disconnected'
         self._diagnostic_reason = None
         self._last_change = datetime.now(timezone.utc).isoformat()
+        self._connections = 0
+        self._last_connected = None
+        self._last_received = None
+        self._received_messages = 0
 
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                   protocol=protocols[protocol])
@@ -82,7 +86,10 @@ class MqttWrapper:
         with self._status_lock:
             return dict(state=self._diagnostic_state,
                         reason_code=self._diagnostic_reason,
-                        last_change=self._last_change)
+                        last_change=self._last_change,
+                        connections=self._connections, reconnects=max(0, self._connections-1),
+                        last_connected=self._last_connected, last_received=self._last_received,
+                        received_messages=self._received_messages)
 
     def connect_and_loop(self):
         with self._status_lock:
@@ -186,6 +193,9 @@ class MqttWrapper:
                 self._set_diagnostics('auth_rejected' if reason in (4, 5, 134, 135) else 'rejected', reason)
                 LOGGER.error("MQTT connection rejected reason_code=%s", reason)
                 return
+            if not self.connected:
+                self._connections += 1
+                self._last_connected = datetime.now(timezone.utc).isoformat()
             self.connected = True
             self._set_diagnostics('connected', reason)
             self._online_announced = False
@@ -209,6 +219,9 @@ class MqttWrapper:
 
     @_paho_callback
     def _on_message(self, client, userdata, msg):
+        with self._status_lock:
+            self._last_received = datetime.now(timezone.utc).isoformat()
+            self._received_messages += 1
         if self.on_message:
             try:
                 self.on_message(client, userdata, msg)

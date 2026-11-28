@@ -72,6 +72,10 @@ class DeviceEditor:
             raise ValueError('edit_stale')
         maps = parse_maps(content)
         operation = raw.get('operation', 'upsert')
+        if operation == 'calibrate_cover':
+            from .cover_calibration import calibration_edit
+            updated, summary = calibration_edit(raw, maps)
+            return dict(maps=updated, before=content, draft=summary, identity_changed=False)
         if operation == 'replace_json':
             updated, summary, identity = validate_document(raw.get('document'), maps)
             return dict(maps=updated, before=content, draft=summary, identity_changed=identity)
@@ -159,6 +163,7 @@ class DeviceEditor:
                 if previous.get('position_mode') != 'legacy':
                     draft['covers_reset_to_legacy'] = [f'{category}:{key}']
                 info['position_mode'] = 'legacy'
+                info['timed_position_enabled'] = False
         maps.setdefault(category, {})[key] = info
         draft['configuration'] = info
         if changed_identity:

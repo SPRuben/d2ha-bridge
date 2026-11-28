@@ -47,6 +47,8 @@ class Monitor:
         self.device_editor = None
         self.recovery = None
         self.runtime_status = None
+        self.runtime_diagnostics = None
+        self.cover_reference = None
         self.setup_config = None
         self.commands = OrderedDict()
 
@@ -79,6 +81,9 @@ class Monitor:
                                     endpoints=endpoints,
                                     classification='inferred' if inferred else 'confirmed',
                                     provenance='todo_name_marker' if inferred else 'configuration'))
+                if category == 'lights':
+                    devices[-1]['light_mode'] = info.get('light_mode', 'auto')
+                    devices[-1]['dimmable'] = info.get('dimmable', info.get('light_mode') == 'dimmer')
                 if category == 'thermostats':
                     devices[-1]['limits'] = {k: info.get(k, default) for k, default in
                                             [('min_temp', 5), ('max_temp', 35), ('temp_step', .5)]}
@@ -162,6 +167,7 @@ class Monitor:
             return dict(session=self.session, sequence=self.sequence, connected=self.connected, devices=self.devices,
                         inventory_configured=self.inventory_configured,
                         setup=self.runtime_status() if self.runtime_status else None,
+                        diagnostics=self.runtime_diagnostics() if self.runtime_diagnostics else None,
                         persistence=self.persistence_status,
                         draft_saving=self.draft_directory is not None, draft_token=self.session,
                         light_control='simulation' if self.light_control and self.light_control.simulation else 'live' if self.light_control else 'disabled',
@@ -193,7 +199,7 @@ def make_server(monitor, host='0.0.0.0', port=8099, allowed_peer=None):
                 return
             if self.path not in ('/api/drafts/validate', '/api/drafts/save', '/api/lights/command', '/api/controls/command',
                                  '/api/devices/validate', '/api/devices/save', '/api/devices/cancel',
-                                 '/api/recovery/validate', '/api/recovery/apply', '/api/setup'):
+                                 '/api/recovery/validate', '/api/recovery/apply', '/api/setup', '/api/covers/reference'):
                 self.send_error(404)
                 return
             try:
@@ -207,7 +213,11 @@ def make_server(monitor, host='0.0.0.0', port=8099, allowed_peer=None):
                 if not 0 < length <= limit or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
                     raise ValueError('Ungueltige Anfrage')
                 raw = json.loads(self.rfile.read(length))
-                if self.path == '/api/setup':
+                if self.path == '/api/covers/reference':
+                    if monitor.cover_reference is None:
+                        raise ValueError('cover_reference_unavailable')
+                    result = monitor.cover_reference.reference_request(raw)
+                elif self.path == '/api/setup':
                     if monitor.setup_config is None:
                         raise ValueError('setup_disabled')
                     result = monitor.setup_config.save(raw)
@@ -263,7 +273,7 @@ def make_server(monitor, host='0.0.0.0', port=8099, allowed_peer=None):
                 self.send_error(403)
                 return
             path = self.path.split('?', 1)[0]
-            if monitor.recovery is not None and path in ('/api/snapshot', '/api/devices', '/api/setup'):
+            if monitor.recovery is not None and path in ('/api/snapshot', '/api/devices', '/api/setup', '/api/support'):
                 self.send_error(503)
                 return
             if path == '/api/recovery':
@@ -273,6 +283,11 @@ def make_server(monitor, host='0.0.0.0', port=8099, allowed_peer=None):
                 result = monitor.recovery.status()
                 result['token'] = monitor.session
                 data = json.dumps(result, ensure_ascii=True).encode()
+                mime = 'application/json'
+            elif path == '/api/support':
+                from .diagnostics import support_report
+                facts = monitor.runtime_diagnostics() if monitor.runtime_diagnostics else {}
+                data = json.dumps(support_report(facts), ensure_ascii=True, indent=2).encode()
                 mime = 'application/json'
             elif path == '/api/setup':
                 try:
@@ -306,7 +321,7 @@ def make_server(monitor, host='0.0.0.0', port=8099, allowed_peer=None):
             elif path in BRANDING_IMAGE_ROUTES:
                 data = (assets / 'branding' / path.rsplit('/', 1)[1]).read_bytes()
                 mime = 'image/png'
-            elif path in ('/brand.css', '/help.js', '/help.css', '/devices.js', '/json-editor.js', '/recovery.js', '/recovery.css', '/setup.js', '/change-review.js', '/onboarding.js', '/onboarding.css'):
+            elif path in ('/cover-tools.js', '/cover-tools.css', '/brand.css', '/help.js', '/help.css', '/devices.js', '/json-editor.js', '/recovery.js', '/recovery.css', '/setup.js', '/change-review.js', '/onboarding.js', '/onboarding.css'):
                 data = (assets / path[1:]).read_bytes()
                 mime = 'text/javascript' if path.endswith('.js') else 'text/css'
             elif path in ('/', '/index.html', '/app.js', '/i18n.js', '/style.css', '/mapping.css'):
@@ -321,6 +336,8 @@ def make_server(monitor, host='0.0.0.0', port=8099, allowed_peer=None):
             self.send_response(200)
             self.send_header('Content-Type', mime if mime.startswith('image/') else mime + '; charset=utf-8')
             self.send_header('Content-Length', str(len(data)))
+            if path == '/api/support':
+                self.send_header('Content-Disposition', 'attachment; filename="d2ha-support.json"')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'")

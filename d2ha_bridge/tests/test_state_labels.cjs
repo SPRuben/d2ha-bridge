@@ -128,3 +128,15 @@ assert.equal(localFormatting.locale,'fr-FR');
 assert.equal(localFormatting.options,undefined,'No forced UTC or arbitrary timezone overrides the browser setting');
 context.Date=nativeDate;
 console.log('State labels passed: DE/FR, individual reception times, archive/invalid timestamps, browser timezone, raw diagnostics, precision and no inferred cover endpoint.');
+
+assert.equal(summary('lights','90'), 'Eingeschaltet · 90 %');
+assert.equal(summary('lights','45'), 'Eingeschaltet · 45 %');
+assert.equal(summary('lights','101'), '');
+context.device={category:'lights',dimmable:true};context.state={value:'1'};
+assert.equal(run('stateSummary(device,state)'), 'Eingeschaltet · 1 %');
+context.state={value:'0.1'};
+assert.equal(run('stateSummary(device,state)'), 'Eingeschaltet · 0.1 %');
+context.state={value:'0'};
+assert.equal(run('stateSummary(device,state)'), 'Ausgeschaltet · 0 %');
+context.device={category:'lights',light_mode:'onoff'};context.state={value:'90'};
+assert.equal(run('stateSummary(device,state)'), 'Eingeschaltet');

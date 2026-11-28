@@ -19,6 +19,8 @@ class Covers(unittest.IsolatedAsyncioTestCase):
         self.b.shutters = {20: self.info}
         self.b.cover_positions = {20: 100}
         self.b.cover_runtime = {}
+        # These existing motion tests start from a confirmed open endpoint.
+        self.b.get_cover_runtime(20, self.info).reference_valid = True
         self.b.cover_last_published_positions = {}
         self.b.mqtt = Mock()
         self.b.persist_cover_positions = Mock()

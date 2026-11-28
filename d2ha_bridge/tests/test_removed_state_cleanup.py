@@ -37,7 +37,7 @@ class RemovedStateCleanupTests(unittest.TestCase):
     def test_all_supported_categories_clear_only_canonical_states_and_discovery(self):
         self.publish(['lights:19', 'shutters:20', 'motions:30', 'contacts:31', 'thermostats:44'])
         expected = {
-            'homeassistant/light/dovit_light_19/config', 'dovit/light/19/state',
+            'homeassistant/light/dovit_light_19/config', 'dovit/light/19/state', 'dovit/light/19/brightness',
             'homeassistant/cover/dovit_cover_20/config', 'dovit/cover/20/state', 'dovit/cover/20/position',
             'homeassistant/binary_sensor/dovit_motion_30/config', 'dovit/motion/30/state',
             'homeassistant/binary_sensor/dovit_contact_31/config', 'dovit/contact/31/state',
@@ -60,7 +60,7 @@ class RemovedStateCleanupTests(unittest.TestCase):
     def test_reclassification_clears_old_namespace_not_new_owner(self):
         self.b.contacts[19] = {'name': 'Door', 'statetype': 5}
         self.publish(['lights:19', 'contacts:19'])
-        self.assertEqual(self.cleared(), {'homeassistant/light/dovit_light_19/config', 'dovit/light/19/state'})
+        self.assertEqual(self.cleared(), {'homeassistant/light/dovit_light_19/config', 'dovit/light/19/state', 'dovit/light/19/brightness'})
         self.assertNotIn('dovit/contact/19/state', self.cleared())
 
     def test_shared_thermostat_endpoint_does_not_clear_current_owner_topic(self):
@@ -74,7 +74,7 @@ class RemovedStateCleanupTests(unittest.TestCase):
         self.b.contacts[99] = {'name': 'Contact'}
         original = self.b._removed_mapping_state_topics
         self.b._removed_mapping_state_topics = lambda category, dev_id: (
-            {'dovit/light/19/state'} if category == 'contacts' else original(category, dev_id))
+            {'dovit/light/19/state', 'dovit/light/19/brightness'} if category == 'contacts' else original(category, dev_id))
         self.publish(['lights:19'])
         self.assertEqual(self.cleared(), {'homeassistant/light/dovit_light_19/config'})
 
@@ -98,6 +98,7 @@ class RemovedStateCleanupTests(unittest.TestCase):
         self.b.mqtt.connected = True
         self.publish(['lights:19'])
         self.assertIn('dovit/light/19/state', self.cleared())
+        self.assertIn('dovit/light/19/brightness', self.cleared())
 
     def test_rc_or_exception_failure_keeps_tombstone_retryable(self):
         for failure in ('rc', 'exception'):
@@ -117,6 +118,7 @@ class RemovedStateCleanupTests(unittest.TestCase):
                 self.b.mqtt.reset_mock()
                 self.publish(['lights:19'])
                 self.b.mqtt.publish.assert_any_call('dovit/light/19/state', '', qos=1, retain=True)
+                self.b.mqtt.publish.assert_any_call('dovit/light/19/brightness', '', qos=1, retain=True)
 
     def test_reassignment_between_retries_protects_new_mapping(self):
         self.publish(['lights:19'])

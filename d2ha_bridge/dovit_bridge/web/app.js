@@ -14,7 +14,12 @@ function stateSummary(device,state){
  const value=Number(raw);if(!Number.isFinite(value))return '';
  let key='';
  if(device.category==='switches')key=value===1?'state_switch_on':value===0?'state_switch_off':'';
- if(device.category==='lights')key=value>=.5?'state_light_on':'state_light_off';
+ if(device.category==='lights'){
+  if(value<0||value>100)return '';
+  const dimmer=device.light_mode==='dimmer'||device.dimmable===true||(device.light_mode!=='onoff'&&value>1);
+  if(dimmer)return `${value>0?t('state_light_on'):t('state_light_off')} · ${value} %`;
+  key=value>=.5?'state_light_on':'state_light_off';
+ }
  if(device.category==='motions')key=value>=.5?'state_motion_on':'state_motion_off';
  if(device.category==='contacts')key=value>=.5?'state_contact_open':'state_contact_closed';
  if(device.category==='shutters'){
@@ -110,6 +115,7 @@ function renderConnection(){
  setText(status,!apiOnline?'Verbindung unterbrochen · Werte eventuell veraltet':simulation?'ui_demo_status':data?.connected?'Live · Dovit verbunden':'Oberflaeche erreichbar · Dovit nicht verbunden');
  refreshControlButtons();
  if(typeof renderSetup==='function')renderSetup();
+ if(typeof renderCoverTools==='function')renderCoverTools();
 }
 function render(fresh=false){
  if(!data)return;

@@ -149,12 +149,12 @@
   },
   "reviewed_changes": {
     "d2ha_bridge/dovit_bridge/main.py": {
-      "sha256": "4f01706364af911168c339c028dfb1d246c4d43da1ffe0f7938600294f4e9751",
-      "reason": "Display/runtime version only; no protocol, identity or control change"
+      "sha256": "38fcfab144f4f737342216b8bbd72ee74e9a5126405eea12407a0339a6a4b03d",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
     },
     "d2ha_bridge/dovit_bridge/web/index.html": {
-      "sha256": "23c65cbe529ad308d13f46030bc4773499dedcd4749f0df9736211200fc2cdee",
-      "reason": "Display/runtime version only; no protocol, identity or control change"
+      "sha256": "1eb148afde480f32ffbda0e7c2790b4af6b70517160051e4bed9485003b80f44",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
     },
     "d2ha_bridge/tests/test_manuals.py": {
       "sha256": "40b40a89e2d2cd007bcb5a60c59e3646c55cd975bff92233f0b7bb9adbd43d60",
@@ -173,12 +173,96 @@
       "reason": "Add patch-target acceptance and unknown-target rejection; all prior tests retained"
     },
     "d2ha_bridge/tests/test_onboarding.cjs": {
-      "sha256": "d03d4ec25900923f06e2c75569a3feafbe7b15a5bf128d74d904cd1101dcc7e0",
-      "reason": "Version assertion updated only; onboarding behavior tests unchanged"
+      "sha256": "4b9146aecfbfeb0a7a5a1f1700d23753e08d1bae003ebc1f8bc803a1ba47b1b7",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
     },
     "d2ha_bridge/dovit_bridge/bridge.py": {
-      "sha256": "65a14b717aca596ee8da3fd486c62d0dc9d521ff6b34ab0da51dd313e188e403",
-      "reason": "Only connect_dovit adds the verified official read-only initial sync when alarms are mapped; no stale-state restoration, control, identity, mapping, parser or freshness changes"
+      "sha256": "7e6fbf696d3283aa918858e1255e99bf74d92277b983f06068ef1436fcd769a3",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/mqtt_client.py": {
+      "sha256": "298e3ae5b89a65cbc1698536c5c35e4752548f63790c37885aeca4abb1c28fbd",
+      "reason": "Additional safe connection/RX counters under existing status lock; transport, callback guards, authentication and publish behavior unchanged."
+    },
+    "d2ha_bridge/dovit_bridge/device_editor.py": {
+      "sha256": "c3436c50ce52e8e41757132cb4e7be504bed6dc8b79ef246950bc4ca20bf0bb0",
+      "reason": "Identity-preserving per-cover calibration uses existing preview/consent/revision/pending/verified-backup lifecycle. Changed endpoints disable the new opt-in marker."
+    },
+    "d2ha_bridge/dovit_bridge/json_editor.py": {
+      "sha256": "7eca11d5b53544b715b29f554100e96adc5e4faa7ab48c693bbb47ec4d71edf9",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/web_monitor.py": {
+      "sha256": "21a4e9348498ed8a9609b3b782efd9a5522995eb1b17b1ed8896cc0ce338fd3f",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/web/app.js": {
+      "sha256": "af7f80558b10fab312e229849040190af424e044b8425a2b7ffc94402711cf40",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/web/i18n.js": {
+      "sha256": "648cc2140fc3b12af0b82e4aaca6f180fe3328886b34b8c9be2f5a77ef41b9b7",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/tests/test_covers.py": {
+      "sha256": "bda4490c4498d0994fa2d9a3cbb4c41dd427b80381f0fbe51396eeb304a74033",
+      "reason": "Existing motion assertions unchanged; fixture explicitly supplies the confirmed endpoint previously implied by initial 100."
+    },
+    "d2ha_bridge/tests/test_command_sessions.py": {
+      "sha256": "877a0a14e602cfc67cef8ec25cff489f1bc0d2a21f765b632deec5b5f8ed44ea",
+      "reason": "Two percentage-command tests explicitly supply a current reference. Every original stale-writer/retained/legacy assertion retained."
+    },
+    "d2ha_bridge/tests/test_state_replay.py": {
+      "sha256": "2df21de3e7ec2afacd48ede44c6122c5928f878a0ef9bad7015ad26a7e69c114",
+      "reason": "Existing estimate/cache/failed-enqueue assertions retained; explicit reference and exact additional availability assertions reflect 3.2 evidence."
+    },
+    "d2ha_bridge/tests/test_mqtt_diagnostics.py": {
+      "sha256": "edaa29815c350aa3e66136b65e3f26d4c30de42fcf8fc7a23ebe5ef94ef8e4c9",
+      "reason": "Existing state/privacy/lifecycle assertions retained; expected safe fields extended and connection counters asserted."
+    },
+    "d2ha_bridge/dovit_bridge/light_control.py": {
+      "sha256": "c10c5b652693561df4c7a501ba41df5ddf787df9a39f8450d81ef2b62424c947",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/mapping_drafts.py": {
+      "sha256": "54e1a7265a3edb4b03c2e06fce209a7dcae344be8c26c4f09e69801401779cf0",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/mqtt_discovery.py": {
+      "sha256": "bcbc23edf44de7f2888efa14e52c47df45cc9d201d0b2a2c36be16a7aa693261",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/storage.py": {
+      "sha256": "4e1134e68ed6544d520bc28e1f59f226f9b6df75b5d39a0c9eb2846fed98d977",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/topics.py": {
+      "sha256": "547de948ec7707426a5d1871d9b9083f6e0a30c271b2038ed8cb0c377e99a72b",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/dovit_bridge/web/devices.js": {
+      "sha256": "ebf16a73bdeb00ba8d957e52705829323ebc7dd7b36be3fd9e9a9b3cf31c4337",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/tests/test_device_editor.py": {
+      "sha256": "5c9e55125581fce9e63b28e4d8b11816fe4c27139d4e014ac565656060c7576b",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/tests/test_read_loop_safety.py": {
+      "sha256": "595097c2482e6fb888d5ad6ca71819d5732c297c594e257ceceb0908c60a984f",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/tests/test_removed_state_cleanup.py": {
+      "sha256": "948d87dd50336f83b257788ea76d8d33f99b33b345264cad524e30069999e13a",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/tests/test_state_labels.cjs": {
+      "sha256": "67a2af2dfcc35c57403ca73c4c7a0fb49b6cf29763acc8d729f48ca32f8351ff",
+      "reason": "3.3 dimmer extension: reviewed against the preserved 3.2 source; existing legacy AST remainder and behavioral checks retained. See test_dimmers.py and 3.3.0 release notes."
+    },
+    "d2ha_bridge/integration_tests/test_loopback_broker.py": {
+      "sha256": "efe48df992030d7448549f91febfdd0167ce72bc2a12de39ca28d4a3a9e0320c",
+      "reason": "Extends real MQTT retained cleanup test with a retired brightness value and a preserved brightness value; all prior assertions retained."
     }
   }
 }

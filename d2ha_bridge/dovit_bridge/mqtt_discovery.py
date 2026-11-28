@@ -25,9 +25,16 @@ def discovery_device(node_id: str) -> Dict[str, Any]:
         "model": "TCP 6060 XML bridge",
     }
 
-def light_payload(node_id: str, dev_id: int, name: str) -> Dict[str, Any]:
+def light_payload(node_id: str, dev_id: int, name: str, *, dimmable=False) -> Dict[str, Any]:
     unique_id = f"dovit_light_{dev_id}"
+    brightness = {
+        "brightness_command_topic": f"dovit/light/{dev_id}/brightness/set",
+        "brightness_state_topic": f"dovit/light/{dev_id}/brightness",
+        "brightness_scale": 100,
+        "on_command_type": "brightness",
+    } if dimmable else {}
     return {
+        **brightness,
         **availability_fields(),
         "name": name,
         "object_id": unique_id,

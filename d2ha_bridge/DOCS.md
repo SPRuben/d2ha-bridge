@@ -1,12 +1,12 @@
 # Installation und Einrichtung / Installation and configuration
 
-Die öffentliche D2HA Bridge ist eine experimentelle Home-Assistant-App in Version 3.1.1. Sie verbindet einen kompatiblen Dovit-TCP/XML-Zugang mit MQTT. Die Verbindungskette lautet:
+Die öffentliche D2HA Bridge ist eine experimentelle Home-Assistant-App in Version 3.3.0. Sie verbindet einen kompatiblen Dovit-TCP/XML-Zugang mit MQTT. Die Verbindungskette lautet:
 
 **Dovit TCP/XML → D2HA Bridge → MQTT-Broker → HA-MQTT-Integration → optional HomeKit Bridge**
 
 Eine Installation dieses öffentlichen Repositorys auf einem neuen HA-System und die Kompatibilität mit anderen Dovit-Anlagen sind noch nicht live bestätigt. Fehler sind möglich; Nutzung auf eigene Gefahr. Eine Kompatibilität mit jeder Dovit-Server-/Firmware-Version ist nicht nachgewiesen. Siehe [bekannte Grenzen](../docs/ALARM_STARTUP.md).
 
-**Nutzungsbedingungen:** Unveränderte nichtkommerzielle Nutzung ist kostenlos. Änderungen am Programm oder den Dokumenten und kommerzielle Nutzung benötigen vorher die schriftliche Erlaubnis des Rechteinhabers; erlaubte kommerzielle Nutzung und Vergütung werden separat vereinbart. Eigene Einstellungen und Gerätezuordnungen sind erlaubt und bleiben deine Daten. Die [LICENSE](../LICENSE) ist maßgeblich; eine [deutsche Erläuterung](../LICENCE_DE.md) ist enthalten. Es handelt sich um Source Available mit eigenen Bedingungen, nicht um eine freie Open-Source-Lizenz.
+**Lizenz:** [MIT License](../LICENSE), Copyright (c) 2026 SPRuben. Die unveränderte Standardlizenz erlaubt auch Änderungen und kommerzielle Nutzung unter Beibehaltung der Lizenz- und Copyright-Hinweise. Sie enthält einen Gewährleistungs- und Haftungsausschluss. Siehe [deutsche Erläuterung](../LICENCE_DE.md).
 
 D2HA Bridge is an independent, unofficial community project.
 
@@ -22,7 +22,7 @@ D2HA Bridge is an independent, unofficial community project.
 
 1. Bei bestehender Bridge zuerst den Abschnitt **Migration** unten lesen und eigene Daten sichern.
 2. In HA **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen. Ältere HA-Versionen verwenden die Bezeichnung „Add-ons“.
-3. `https://github.com/SPRuben/d2ha-bridge` hinzufügen, die Store-Liste aktualisieren, **D2HA Bridge, Version 3.1.1** auswählen und installieren (nach Veröffentlichung der vorgebauten Images). Version 3.1.1 lädt ein vorgebautes GHCR-Image für deine Architektur. Kein lokaler Build und keine manuelle Dateikopie sind nötig.
+3. `https://github.com/SPRuben/d2ha-bridge` hinzufügen, die Store-Liste aktualisieren, **D2HA Bridge, Version 3.3.0** auswählen und installieren (nach Veröffentlichung der vorgebauten Images). Version 3.3.0 lädt ein vorgebautes GHCR-Image für deine Architektur. Kein lokaler Build und keine manuelle Dateikopie sind nötig.
 4. Vor dem Start unter **Konfiguration** die eigene Dovit-Adresse und MQTT-Verbindung eintragen. `127.0.0.1` ist nur der neutrale, nicht eingerichtete Standard. MQTT-Benutzer/Passwort sind leer und müssen bei einem Broker mit Anmeldung ausgefüllt werden.
 5. Die neue App startet standardmäßig manuell. Nur nach Einrichtung bzw. abgeschlossener Migration starten und **Weboberfläche öffnen** wählen. Ingress ist der Zugang. Port 8099 bleibt im internen Container-Netz; es gibt keine Host-Portfreigabe und kein Hostnetz. Ausgehende TCP-Verbindungen nutzen die eigene Dovit-LAN-Adresse und den konfigurierten MQTT-Broker. `127.0.0.1` bezeichnet den Container selbst.
 
@@ -103,10 +103,10 @@ Vorher eine aktuelle wiederherstellbare HA-Sicherung und die tatsächlichen priv
 
 Experimental test release: errors are possible; use at your own risk. Compatibility with every Dovit server/firmware version is unknown.
 
-Unchanged noncommercial use is free under the [custom license](../LICENSE). Software/documentation changes and commercial use need prior written permission; commercial use and compensation require a separate agreement. Your configuration and device data are allowed and remain yours. No automatic fee is set.
+Licensed under the [MIT License](../LICENSE). Copyright (c) 2026 SPRuben. D2HA Bridge is an independent, unofficial community project.
 
 1. Use Home Assistant OS with Supervisor on `amd64` or `aarch64`. Home Assistant Container does not offer this app-store installation route. Have your own compatible Dovit TCP/XML endpoint and a working MQTT broker ready.
-2. Open **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/SPRuben/d2ha-bridge`, refresh the store, and install the **D2HA Bridge 3.1.1** entry after its images are released. Version 3.1.1 downloads a prebuilt GHCR image for your architecture. Older HA versions call apps “add-ons”.
+2. Open **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/SPRuben/d2ha-bridge`, refresh the store, and install the **D2HA Bridge 3.3.0** entry after its images are released. Version 3.3.0 downloads a prebuilt GHCR image for your architecture. Older HA versions call apps “add-ons”.
 3. Before starting, set your real Dovit host/port and MQTT connection. `127.0.0.1` is an unconfigured Dovit default; MQTT credentials are empty. Manual MQTT mode uses your broker details; optional `supervisor` mode obtains the available HA MQTT service. Configure HA's MQTT integration to use the same broker.
 4. Start and open the Ingress web interface. Port 8099 stays inside the app network, with no host-network mode or host port mapping. Dovit/MQTT connect outward to your configured endpoints; `127.0.0.1` refers to the container itself. The package includes no active device map. A missing/invalid `/share/dovit_devices.json` starts restricted recovery with no Dovit/MQTT connections.
 5. For a genuinely new installation, choose **Neue Installation vorbereiten** (or **Préparer une nouvelle installation** in French), validate the prepared empty mapping, review the summary and explicitly consent. For an existing home, upload/paste/select your own backup instead. Empty mappings and alarms require additional consent. Restart manually after applying; the recovery process remains restricted until then.

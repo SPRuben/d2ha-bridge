@@ -221,6 +221,11 @@ async function openEditor(device,existingDialog=null) {
    technicalFields.append(node('p','alarm_mapping_hint'));
   }
   if(category.value==='shutters')field('command_statetype','command_statetype',info.command_statetype??info.statetype??device.endpoints[0]?.[1]??0);
+  if(category.value==='lights'){
+   const label=node('label','light_type'),select=node('select','');
+   for(const value of ['auto','onoff','dimmer']){const option=node('option','light_type_'+value);option.value=value;select.append(option);}
+   select.value=info.light_mode||'auto';label.append(select);fields.append(label,node('p','light_type_help'));inputs.light_mode=select;
+  }
   if(category.value==='contacts'){
    const label=node('label','Kontaktart'),select=node('select','');
    for(const [value,name] of [['door','Tuer'],['window','Fenster'],['garage_door','Garagentor']]){const option=node('option',name);option.value=value;select.append(option);}

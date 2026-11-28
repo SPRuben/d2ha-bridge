@@ -50,7 +50,11 @@ class MqttDiagnosticsTests(unittest.TestCase):
             self.assertEqual(wrapper.diagnostics()['state'], 'disconnected')
             wrapper.stop()
         snapshot = wrapper.diagnostics()
-        self.assertEqual(set(snapshot), {'state', 'reason_code', 'last_change'})
+        self.assertEqual(set(snapshot), {'state', 'reason_code', 'last_change', 'connections',
+                                       'reconnects', 'last_connected', 'last_received', 'received_messages'})
+        self.assertEqual(snapshot['connections'], 1)
+        self.assertEqual(snapshot['reconnects'], 0)
+        self.assertIsNotNone(snapshot['last_connected'])
         self.assertEqual(snapshot['state'], 'stopped')
         self.assertIsNotNone(datetime.fromisoformat(snapshot['last_change']).tzinfo)
         snapshot['state'] = 'corrupted'
